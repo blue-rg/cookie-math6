@@ -234,7 +234,9 @@ dialog svg{width:180px;max-height:130px}#quiz{display:flex;align-items:center;ga
 .locals{display:flex;position:absolute;bottom:13%;width:43%;left:28.5%}.locals button{width:20%;padding:0;background:none;border:none;box-shadow:none;filter:drop-shadow(0 4px 2px #65254050)}.locals button:nth-child(even){transform:translateY(14%)}
 .subjects{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}.subjects label{display:flex;align-items:center;text-align:left;padding:8px;background:#fff9ec;border:2px solid #e6c4a1;border-radius:12px;cursor:pointer}.subjects label:has(:checked){background:#def8e4;border-color:#41956f}.subjects input{accent-color:#287854;width:19px;height:19px;flex:none;margin-right:8px}
 @media(max-width:680px){.townhead,.townfoot{flex-direction:column;padding:12px}.townhead h2{font-size:1.3em}.town button:not(.storefront,.close,.locals button){font-size:.88em;padding:8px}.subjects{grid-template-columns:1fr}.storefront{font-size:3.1cqw;width:24%;line-height:2.25}.bakery{left:5.8%}.hall{right:5.8%}.tower{left:38%}}
-.starter{display:grid;place-items:center;width:19%;aspect-ratio:1;background:#37193788;color:#fff5af;border:2px solid #ffc979;border-radius:20%;font-size:1.45em}.townfoot{flex-wrap:wrap;justify-content:space-evenly}.summon:has(.starter) #reward{width:min(32%,23vh)}</style></head><body>
+.starter{display:grid;place-items:center;width:19%;aspect-ratio:1;background:#37193788;color:#fff5af;border:2px solid #ffc979;border-radius:20%;font-size:1.45em}.townfoot{flex-wrap:wrap;justify-content:space-evenly}.summon:has(.starter) #reward{width:min(32%,23vh)}</style><style>
+[data-village-title]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;cursor:pointer}
+</style></head><body>
 <div id="game"><canvas></canvas><header></header><div id="progress"></div><div id="caption"></div><footer><div id="commands"></div><div id="deck"></div><div id="actions"></div></footer></div>
 <dialog></dialog>
 <script src="./firebase-config.js"></script><script>
@@ -4267,9 +4269,26 @@ for(let j=0;j<7;j++){
 if(image.naturalWidth)ctx.drawImage(image,-s*.5,-s*.5,s,s);ctx.restore()}
 
 let life=100,bossHP=0,bossMax=0,previousBoss=0,reviewIds=[],taken=false,shardsWon=0,counter=0,damage=0,already=false
+// Keep the student page open and the teacher session in its own tab.
+{
+ let title=null,taps=[]
+ document.addEventListener('click',event=>{
+   const hit=event.target.closest('[data-village-title]')
+   if(hit!==title){title=hit;taps=[]}
+   if(!hit)return
+   const now=performance.now()
+   taps=taps.filter(t=>now-t<=2000)
+   taps.push(now)
+   if(taps.length===5){
+     taps=[]
+     window.open('#teacher','_blank','noopener,noreferrer')
+   }
+ },true)
+ document.addEventListener('visibilitychange',()=>{taps=[]})
+}
 function welcome(win=-1){
  if(run)return
- box(`<p class="gold">별빛 쿠키 마을 · 첫 원정</p><h2>${win<0?'오븐에서 동료를 만나요':names[win]+' 쿠키 합류!'}</h2>
+ box(`<p class="gold" data-village-title>별빛 쿠키 마을 · 첫 원정</p><h2>${win<0?'오븐에서 동료를 만나요':names[win]+' 쿠키 합류!'}</h2>
  <div id="reward">${win<0?chest:sprite(win)}</div>
  <p>${win<0?'열쇠 3개로 서로 다른 쿠키 3명을 뽑아요.':rarity(win)}</p>
  <div class="row">${[0,1,2].map(j=>`<div class="starter">${S.team[j]!=null?sprite(S.team[j]):'?'}</div>`).join('')}</div>
@@ -4280,7 +4299,7 @@ function welcome(win=-1){
 }
 let scheduled=null,onlineGame=false
 async function joinRoom(){
- box('<h2>수업에 연결하고 있어요</h2><p>선생님이 선택한 차시를 확인합니다.</p><button onclick="location.reload()">다시 연결</button>',false)
+ box('<p class="gold" data-village-title>별빛 쿠키 마을</p><h2>수업에 연결하고 있어요</h2><p>선생님이 선택한 차시를 확인합니다.</p><button onclick="location.reload()">다시 연결</button>',false)
  try{
  service=await (await window.cookieAPI).setup(false)
  service.watch('lessons',value=>{
@@ -4294,7 +4313,7 @@ async function joinRoom(){
 }
 function failedRoom(){
  onlineGame=false;run=false
- box('<h2>수업 연결을 확인해 주세요</h2><p>인터넷과 Firebase 익명 로그인, Realtime Database 규칙을 확인하세요.</p><button onclick="location.reload()">다시 연결</button>',false)
+ box('<p class="gold" data-village-title>별빛 쿠키 마을</p><h2>수업 연결을 확인해 주세요</h2><p>인터넷과 Firebase 익명 로그인, Realtime Database 규칙을 확인하세요.</p><button onclick="location.reload()">다시 연결</button>',false)
 }
 function useRoom(){if(scheduled){if(active.join()!=scheduled.join())S.cursor=0;active=scheduled;id=active[0];scheduled=null}}
 
@@ -4539,7 +4558,7 @@ if(confirm('현재 기록을 불러온 기록으로 바꿀까요?')){S={...s,les
 function square(){if(!onlineGame)return;useRoom();
  if(run)return
  home();if(S.team.length<3)return welcome()
- box(`<section class="townhead"><h2>별빛 쿠키 마을</h2><div class="row">${wallet()}<span>🔑 ${S.keys}</span></div></section>
+ box(`<section class="townhead"><h2 data-village-title>별빛 쿠키 마을</h2><div class="row">${wallet()}<span>🔑 ${S.keys}</span></div></section>
  <div class="square">${villageScene(0,false,true)}
  <button class="storefront bakery" onclick="summon()">쿠키 뽑기</button>
  <button class="storefront hall" onclick="roster()">내 쿠키 · ${N-missing().length}</button>
