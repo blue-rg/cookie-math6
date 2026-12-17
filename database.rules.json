@@ -1,0 +1,27 @@
+{
+ "rules":{
+  ".read":false,
+  ".write":false,
+  "cookieTeachers":{
+   "$uid":{".read":"auth != null && auth.uid == $uid && auth.token.firebase.sign_in_provider == 'google.com'"}
+  },
+  "cookieClass":{
+   "lessons":{
+    ".read":"auth != null",
+    ".write":"auth != null && auth.token.firebase.sign_in_provider == 'google.com' && root.child('cookieTeachers').child(auth.uid).val() == true && newData.exists()",
+    ".validate":"newData.isString() && newData.val().matches(/^(10|11|[1-9])(,(10|11|[1-9])){0,10}$/)"
+   },
+   "reports":{
+    ".read":"auth != null && auth.token.firebase.sign_in_provider == 'google.com' && root.child('cookieTeachers').child(auth.uid).val() == true",
+    "$uid":{
+     ".write":"auth != null && auth.uid == $uid && auth.token.firebase.sign_in_provider == 'anonymous' && newData.exists()",
+     ".validate":"newData.hasChildren(['code','summary','updated'])",
+     "code":{".validate":"newData.isString() && newData.val().matches(/^[A-F0-9]{8}$/)"},
+     "summary":{".validate":"newData.isString() && newData.val().length <= 3000"},
+     "updated":{".validate":"newData.isNumber() && newData.val() == now"},
+     "$other":{".validate":false}
+    }
+   }
+  }
+ }
+}
