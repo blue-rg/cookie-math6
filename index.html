@@ -5491,7 +5491,9 @@ function performanceFX(e){
     const curl=u=>p(.27+.213*cos(-1.7+u*3.89),-.675+fall*.365+.279*sin(-1.7+u*3.89))
     ribbon(curl,0,1,s*.092,aqua,.93)
     for(let j=0;j<28;j++){
-     const u=(j/28+1.74*q)%1
+     // Delayed crests start at negative local time. Wrap to [0,1) before computing the foam radius.
+     const cycle=j/28+1.74*q
+     const u=cycle-Math.floor(cycle)
      const [xx,yy]=curl(u)
      const rad=s*(.03+.05*rand(n+j))*sin(u*PI)
      c.beginPath();c.arc(xx,yy,rad,0,tau);c.fillStyle=j%4?'#ebffff':aqua;c.fill()
@@ -8069,13 +8071,26 @@ if(!run||review)return
 if(phase==='burst'&&(nextTime-=dt)<=0)resolveTurn()
 else if(phase==='advance'&&(nextTime-=dt)<=0)advanceBattle()
 }
-function frame(ts){let dt=Math.min(.055,(ts-last)/1000);last=ts;if(!paused&&!document.hidden&&(opened||run))step(dt);
+// Isolate drawing faults. Damage, cooldowns and healing still use the original effect lifetime.
+function paintBattleEffect(e,draw){
+ if(e.skipDraw)return
+ try{draw(e)}
+ catch(error){
+  e.skipDraw=true
+  // Discard any half-finished clip, transform or save stack from this frame.
+  resize()
+  console.warn('스킬 연출을 건너뛰었어요.',e.id??e.type,error)
+ }
+}
+function frame(ts){
+ requestAnimationFrame(frame)
+ let dt=Math.min(.055,(ts-last)/1000);last=ts;if(!paused&&!document.hidden&&(opened||run))step(dt);
 ctx.clearRect(0,0,W,H);
-for(let e of effects)if(e.type==='signature')spellFX.backdrop(e)
+for(let e of effects)if(e.type==='signature')paintBattleEffect(e,spellFX.backdrop)
 for(let a of actors.concat(enemy).sort((a,b)=>a.y-b.y))unit(a)
-for(let e of effects)if(e.type!=='text')fx(e)
-for(let e of effects)if(e.type==='text')fx(e)
-requestAnimationFrame(frame)}
+for(let e of effects)if(e.type!=='text')paintBattleEffect(e,fx)
+for(let e of effects)if(e.type==='text')paintBattleEffect(e,fx)
+}
 resize();window.addEventListener('resize',resize);opened=allowed()
 function tryGame(code,scope){
  previewing=true;opened=true;onlineGame=true;room=code;nickname='교사체험';profileKey='teacherDemo:'+code
