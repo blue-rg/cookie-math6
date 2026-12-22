@@ -46,6 +46,11 @@ dialog{font-size:inherit;font-family:inherit;color:#1e2350;background:#f3f8ff;pa
 #scores.reverse b:first-child{background:linear-gradient(#ff8093,#e22c45)}
 #scores.reverse b:last-child{background:linear-gradient(#49b5ff,#126bf0)}
 @media(max-width:540px){#scores b{width:1.58em}#scores span{font-size:.72em}#timer{font-size:.78em}}
+
+#schoolNav{position:absolute;bottom:18%;left:50%;transform:translateX(-50%);display:flex;gap:.55em;white-space:nowrap;font-size:.84em}
+#schoolNav button{padding:.35em .7em;background:#2e3976}
+#enterClass input{font:inherit;width:42%;padding:.5em;border-radius:12px;border:2px solid #4767ad;margin:.2em}
+@media(max-aspect-ratio:1/1){#schoolNav{bottom:27.5%;font-size:.85em}}
 </style>
 <body>
 <main id="home">
@@ -56,7 +61,7 @@ dialog{font-size:inherit;font-family:inherit;color:#1e2350;background:#f3f8ff;pa
  <div id="heroName"></div>
  <div id="left" class="rail"><button id="roster" onclick="roster()"></button><button id="chest" onclick="shop()"></button></div>
  <div id="right" class="rail"><button id="guide" onclick="help()"></button><button id="record" onclick="records()"></button></div>
- <div id="dock"><button id="arena" onclick="maps()"></button><button id="study" onclick="study()"></button><button id="friends" class="mint" onclick="roomMenu()">친구 대전</button><button id="start" class="gold" onclick="launch()"></button></div>
+ <div id="schoolNav"><button id="studentBtn" onclick="classForm()">학급 입장</button><button onclick="location.hash='teacher'">선생님 모드</button></div><div id="dock"><button id="arena" onclick="maps()"></button><button id="study" onclick="study()"></button><button id="friends" class="mint" onclick="roomMenu()">친구 대전</button><button id="start" class="gold" onclick="launch()"></button></div>
 </main>
 <div id="play" hidden>
  <canvas id="field" aria-label="크리스탈 블리츠 전장"></canvas>
@@ -4265,7 +4270,7 @@ function box(title,html,onclose=closePop,style=''){
  if(!pop.open)pop.showModal()
  pop.scrollTop=0
 }
-function closePop(){pop.close();back=null;release();if(game)game.safe=Math.max(game.safe,.45)}
+function closePop(){reading(false);pop.close();back=null;release();if(game)game.safe=Math.max(game.safe,.45)}
 pop.oncancel=e=>{e.preventDefault();back?.()}
 function lobby(){
  if(room)dropRoom()
@@ -4282,6 +4287,7 @@ function lobby(){
  $('#chest').innerHTML=icon('chest')+'<b>영웅 뽑기</b>'+(P.g>=COST&&P.owned.length<H.length?'<em>!</em>':'')
  $('#guide').innerHTML=icon('guide')+'<b>플레이 방법</b>'
  $('#record').innerHTML=icon('stat')+'<b>학습 기록</b>'
+ schoolLabel()
  $('#start').innerHTML=icon('play')+'AI 연습'
  $('#arena').innerHTML='<img alt="" src="'+previewMap[P.map]+'"><div><span>3 대 3 · AI 대전</span><b>'+fields[P.map]+'</b></div>'
  $('#study').innerHTML=icon('book')+'<div><span>문제 설정 · '+modes[P.diff]+'</span><b>'+(P.scope<0?'전체 11차시':(P.scope+1)+'차시')+'</b></div>'
@@ -4317,35 +4323,33 @@ function pull(){
  box('새 영웅 등장!',`<div class="prize" style="background:radial-gradient(#fff9a3,${colors[h.tier]} 67%,#28185b)">${heroImg(h.id)}<h2>${tag(h.tier)} ${h.name}</h2><div>${h.ult}　·　${h.job}</div></div><div class="row"><button onclick="details(${h.id})">능력 보기</button><button class="gold" onclick="equip(${h.id})">출전 선택</button></div>`,lobby)
 }
 function maps(){box('전장 선택','<div class="maps">'+fields.map((v,i)=>'<button class="'+(i===P.map?'on':'')+'" onclick="P.map='+i+';save();lobby()"><img alt="" src="'+previewMap[i]+'">'+v+'</button>').join('')+'</div><p>아군 AI 2명과 함께 먼저 '+GOAL+'번 상대를 처치하면 승리해요.</p>',lobby)}
-function study(){box('문제 설정',`<h3>난이도</h3><div class="choices">${modes.map((m,j)=>'<button class="'+(j===P.diff?'on':'')+'" onclick="P.diff='+j+';study()">'+m+'</button>').join('')}</div><h3>6학년 2학기 · 원기둥, 원뿔, 구</h3><div class="choices">${['전체 11차시',...lessons.map((o,i)=>(i+1)+'차시 · '+o.name)].map((n,i)=>'<button class="'+(P.scope===i-1?'on':'')+'" onclick="P.scope='+(i-1)+';study()">'+n+'</button>').join('')}</div><button class="gold" onclick="save();lobby()">선택 완료</button>`,()=>{save();lobby()})}
-function help(){box('플레이 방법',`<div class="guide"><p><b>친구 대전</b>　한 명이 방을 만들고 친구에게 6자리 코드를 알려 주세요. 같은 문제를 풀고 모두 준비하면 10초 동안 대전해요. 정답은 탄약 3발과 궁극기 1칸을 채워요. 한 경기마다 0칸부터 시작해요. 방장 화면은 계속 켜 두세요.</p><p><b>AI 연습 · 3 대 3</b>　먼저 ${GOAL}번 상대를 처치하면 승리해요. 쓰러져도 3초 뒤에 다시 합류해요.</p>
-<p><b>문제 풀기　<kbd>Q</kbd></b>　정답마다 탄약 3발이 채워져요. 최대 6발이며 시간이 지나도 충전되지 않아요. 문제를 풀 때는 전투가 멈춰요.</p>
+function study(){if(school)return schoolInfo();box('문제 설정',`<h3>난이도</h3><div class="choices">${modes.map((m,j)=>'<button class="'+(j===P.diff?'on':'')+'" onclick="P.diff='+j+';study()">'+m+'</button>').join('')}</div><h3>6학년 2학기 · 원기둥, 원뿔, 구</h3><div class="choices">${['전체 11차시',...lessons.map((o,i)=>(i+1)+'차시 · '+o.name)].map((n,i)=>'<button class="'+(P.scope===i-1?'on':'')+'" onclick="P.scope='+(i-1)+';study()">'+n+'</button>').join('')}</div><button class="gold" onclick="save();lobby()">선택 완료</button>`,()=>{save();lobby()})}
+function help(){box('플레이 방법',`<div class="guide"><p><b>친구 대전</b>　한 명이 방을 만들고 친구에게 6자리 코드를 알려 주세요. 각자 Q로 문제를 풀어요. 푸는 동안 내 영웅만 보호되고 전투는 계속돼요. 정답은 탄약 3발과 궁극기 1칸을 채워요. 한 경기마다 0칸부터 시작해요. 방장 화면은 계속 켜 두세요.</p><p><b>AI 연습 · 3 대 3</b>　먼저 ${GOAL}번 상대를 처치하면 승리해요. 쓰러져도 3초 뒤에 다시 합류해요.</p>
+<p><b>문제 풀기　<kbd>Q</kbd></b>　정답마다 탄약 3발이 채워져요. 최대 6발이며 시간이 지나도 충전되지 않아요. AI 연습에서는 문제를 풀 때 전투가 멈춰요.</p>
 <p><b>이동과 사격</b>　방향키나 WASD로 움직이세요. 전장을 누르면 그 방향으로 쏘고 <kbd>Space</kbd>나 빨간 버튼을 누르면 가까운 적을 조준해요. 휴대폰에서는 왼쪽 조이스틱을 사용하세요. 하얀 테두리가 자동 조준한 적이에요.</p>
 <p><b>궁극기　<kbd>E</kbd></b>　정답을 7개 모아 번개 버튼을 눌러요. 오답을 내도 충전량이 줄지 않고, 모은 충전량은 AI 연습에서는 다음 경기로 이어져요.</p>
 <p><b>크리스탈</b>　기초 6개, 적용 8개, 도전 10개를 받아요. 정답을 3개 이상 맞히고 경기를 마치면 승리 40개, 패배 15개를 더 받아요. 80개로 새 영웅을 뽑을 수 있어요.</p></div><button class="gold" onclick="lobby()">확인</button>`,lobby)}
 
 const pool=lessons.map(l=>steps6.map((_,d)=>l.qs.map((q,j)=>j).filter(j=>j>=firstNew&&l.qs[j][8]===d)))
 function nextQuiz(){
- const i=P.scope<0?rand(lessons.length):P.scope
- const level=P.diff?P.diff-1:[0,0,1,0,1,2,1,2,1,2][game.tries%10]
+ const scope=game.net?room.scope:P.scope,diff=game.net?room.diff:P.diff
+ const i=school?.list?pick(school.list):scope<0?rand(lessons.length):scope
+ const level=school?.level?school.level-1:diff?diff-1:[0,0,1,0,1,2,1,2,1,2][game.tries%10]
  const ids=pool[i][level],fresh=ids.filter(j=>!P.recent.includes(i+'_'+j))
  const j=pick(fresh.length?fresh:ids)
  return {i,j,q:lessons[i].qs[j],graded:false}
 }
 function openQuiz(){
- if(!game||game.over||pop.open||game.net&&!game.asking||!game.net&&game.me.dead)return
+ if(!game||game.over||pop.open||game.me.dead)return
+ reading(true)
  const item=game.item??=nextQuiz(),{i,q}=item
  const w=q[6]==='write',fields=q[9],opts=[0,1,2]
  for(let k=2;k>0;k--){let j=rand(k+1);[opts[k],opts[j]]=[opts[j],opts[k]]}
  const graphic=mathSketch(q[0])
  const input=w?`<form id="math" autocomplete="off"><div class="inputs">${fields.map(([desc,val,unit,flag],j)=>`<label>${desc}<input maxlength="36" aria-label="${desc}" placeholder="${typeof val==='number'?'숫자':flag==='@set'?'기호':'낱말'}" id="in${j}" inputmode="${typeof val==='number'?'decimal':'text'}" enterkeyhint="${j+1<fields.length?'next':'done'}">${unit}</label>`).join('')}</div><button class="mint" id="submit">정답 확인</button></form>`:'<div class="row">'+opts.map(k=>'<button class="answer" onclick="grade('+k+')">'+q[k+2]+'</button>').join('')+'</div>'
- box(game.net?'함께 풀기 · '+game.round+'라운드':'탄약 충전',`<div class="quizInfo"><span>${i+1}차시 · ${steps6[q[8]]}</span><span>탄약 ${game.ammo}/6　궁극기 ${charge()}/7</span></div>
+ box(game.net?'개인 탄약 충전':'탄약 충전',`<div class="quizInfo"><span>${i+1}차시 · ${steps6[q[8]]}</span><span>탄약 ${game.ammo}/6　궁극기 ${charge()}/7</span></div>
  <div class="promptbox">${graphic?'<div>'+graphic+'</div>':''}<p>${q[1]}</p></div><div id="responses">${input}</div><div id="feedback" role="status"></div><div id="quizExit" class="row"><button onclick="closePop()">전장으로</button></div>`,closePop,'wide')
- if(game.net){
-  back=null;pop.querySelector('.x').remove()
-  $('#quizExit').innerHTML='<span id="timer"></span><button onclick="exitPrompt()">나가기</button>'
-  roundClock()
- }
+ if(game.net)$('#quizExit').insertAdjacentHTML('afterbegin','<small>풀이 중 보호 · 다른 친구들은 전투 중</small>')
  if(w){
   $('#math').onsubmit=ev=>{ev.preventDefault();grade()}
   $('#math').onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing&&ev.keyCode!==229&&ev.target.id==='in0'&&fields.length>1){ev.preventDefault();$('#in1').focus()}}
@@ -4387,10 +4391,8 @@ function grade(choice){
  f.innerHTML=(ok?`<h3>정답!　${added?'탄약 +'+added:'탄약 가득'}　${icon('gem')} +${coins}</h3>${charge()===7?'궁극기 준비 완료!':'궁극기 '+charge()+' / 7'}`:'<h3>정답은 '+q[2]+'예요.</h3>충전량은 그대로예요.')+'<div id="explain"><b>풀이</b>　'+q[5]+'</div>'
  game.item=null
  $('#quizExit').innerHTML='<button onclick="closePop();openQuiz()">한 문제 더</button><button class="gold" onclick="returnToField()">전투 계속</button>'
- if(game.net){
-  $('#quizExit').innerHTML='<span id="timer"></span><button class="gold" onclick="quizReady()">준비 완료</button>'
-  relayAnswer(ok)
- }
+ if(game.net)relayAnswer(ok)
+ reportAnswer(item,ok)
  hud();$('#quizExit').scrollIntoView({block:'nearest'})
 }
 
@@ -4545,10 +4547,6 @@ function hud(){
  $('#super').disabled=charge()<7||!!me.dead
  $('#fire').disabled=!!me.dead
  $('#fire').innerHTML=icon('aim')+'<span>'+(g.ammo?g.ammo+' / 6':'탄약 없음')+'</span>'
- if(g.net){
-  $('#charge').disabled=true;$('#charge').className='mint';roundClock()
-  return
- }
  $('#charge').disabled=!!me.dead
  $('#charge').className=g.ammo?'mint':'gold'
  $('#charge').innerHTML=(g.ammo?'문제 풀기':'탄약 충전')+' <kbd>Q</kbd>'
@@ -4558,6 +4556,7 @@ function makeFighter(i,side,slot,user=false){
  return {h,side,user,x,y,sx:x,sy:y,hp:h.hp,dead:0,cd:0,face:side?-1:1,hit:0,slow:0,burn:0,stun:0,guard:0,walk:0,pace:0,vx:0,vy:0,lean:0,turn:0,lock:0,haste:0,shot:0,lastDmg:0,step:0,ai:0,dx:0,dy:0}
 }
 function launch(){
+ if(!canStart())return
  if(game)return
  const roster=H.map(h=>h.id).filter(i=>i!==P.hero),other=()=>roster.splice(rand(roster.length),1)[0]
  const me=makeFighter(P.hero,0,0,true)
@@ -4582,7 +4581,7 @@ function finishGame(){
  P.g+=bonus;save();tone(...(win?[440,554,659,880,1108]:[415,330,247]))
  box(win?'승리!':'경기 종료',`<div class="result">${heroImg(P.hero)}<div><h2>${game.score[0]} : ${game.score[1]}</h2>내 처치 ${game.kills}회<br>정답 ${game.right} / ${game.tries}개</div></div><p>${icon('gem')} 정답 +${game.got}　경기 +${bonus}　·　총 보유 ${P.g}개</p><p class="note">${bonus?'모은 크리스탈로 영웅을 뽑을 수 있어요.':'정답을 3개 이상 맞히면 경기 보너스가 지급돼요.'}</p><div class="row"><button onclick="lobby()">로비</button><button class="pink" onclick="lobby();shop()">영웅 뽑기</button><button class="gold" onclick="lobby();launch()">다시 하기</button></div>`,lobby)
 }
-const foes=a=>game.team.filter(b=>b.side!==a.side&&!b.dead)
+const foes=a=>game.team.filter(b=>b.side!==a.side&&!b.dead&&!b.reading)
 function nearest(a,visible=false){
  return foes(a).filter(b=>!visible||clear(a,b)).sort((x,y)=>D(a,x)-D(a,y))[0]
 }
@@ -4590,7 +4589,7 @@ function effect(type,x,y,color,r=45,life=.38,text=''){
  game.fx.push({type,x,y,color,r,life,age:0,text})
 }
 function hit(a,b,d,push=0){
- if(!game||game.over||b.dead||b.guard>0||!game.net&&b.user&&game.safe>0)return
+ if(!game||game.over||b.dead||b.reading||b.guard>0||!game.net&&b.user&&game.safe>0)return
  d=Math.min(b.hp,Math.max(1,Math.round(d)))
  b.hp-=d;b.hit=.13;b.lastDmg=game.t
  if(game.net||b.user||a.user)effect('num',b.x,b.y-61,a.user?'#fff889':'#ffdad5',d,.48,'−'+d)
@@ -4840,6 +4839,7 @@ function tick(dt){
    continue
   }
   for(const key of ['cd','hit','guard','slow','shot','stun','turn','lock','haste'])a[key]-=dt
+  if(a.reading)continue
   if(a.burn>0){a.burn-=dt;a.fireTick-=dt;if(a.fireTick<=0){hit(a.source,a,game.net||a.source.user?6:3);a.fireTick=.38}}
   if(a.dead||g.over)continue
   a.wrist=(a.wrist||0)+((a.lock>0?a.targetWrist:0)-(a.wrist||0))*(1-Math.exp(-18*dt))
@@ -4976,16 +4976,85 @@ function displayIdle(ts){
  g.restore()
 }
 
+let school=null,requested='',level=0,connecting=false
+function canStart(){
+ if(connecting)return false
+ if(!school){if(requested){classForm();return false}return true}
+ const [from,to]=school.hours.split('-'),now=new Date(Date.now()+9*3600000).toISOString().slice(11,16)
+ const ok=from<to?now>=from&&now<to:now>=from||now<to
+ if(!ok){if(game||room)lobby();schoolInfo()}
+ return ok
+}
+function schoolInfo(){
+ box('우리 반 · '+school.code,'<p>'+school.nick+' · '+school.list.map(n=>n+1).join(', ')+'차시 · '+modes[school.level]+'</p><p>한국 시간 '+school.hours+'</p><button onclick="location.href=location.pathname">학급 나가기</button>',lobby)
+}
+function classForm(){
+ if(school)return schoolInfo()
+ box('학급 입장','<p>선생님의 학급 코드와 별명을 입력하세요.<br>정답률과 오답 통계를 선생님과 공유합니다.</p><form id="enterClass"><input id="classCode" maxlength="6" placeholder="학급 코드 6자리" required><input id="nick" maxlength="12" placeholder="별명" required><p id="warn"></p><button class="mint">입장하기</button></form>',requested?null:lobby)
+ $('#classCode').value=requested
+ $('#enterClass').onsubmit=async e=>{
+  e.preventDefault()
+  if(connecting)return
+  const code=$('#classCode').value.trim().toUpperCase(),nick=$('#nick').value.trim(),warn=$('#warn')
+  if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)||! /^[가-힣a-zA-Z0-9_]{1,12}$/.test(nick)){warn.textContent='코드와 별명을 확인하세요. 한글, 영문, 숫자, _만 사용할 수 있어요.';return}
+  connecting=true;warn.textContent='학급 확인 중…'
+  try{
+   const app=await studentApp(),uid=app.auth().currentUser.uid,root=app.database().ref('blitzClasses/'+code)
+   const scope=root.child('lessons'),hours=root.child('hours')
+   const [a,b]=await Promise.all([scope.once('value'),hours.once('value')])
+   if(!a.val())throw Error()
+   const key='cbSchool5:'+uid+':'+code+':'+nick
+   const profile=JSON.parse(localStorage.getItem(key)||'null')||{code:Array.from(crypto.getRandomValues(new Uint8Array(4)),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase(),scores:lessons.map(()=>[0,0,0,0]),depth:lessons.map(()=>steps6.map(()=>[0,0])),wrong:{}}
+   if(!pop.open||$('#warn')!==warn)return
+   school={code,nick,key,profile,level,hours:b.val()||'09:00-14:30',list:a.val().split(',').map(x=>x-1),ref:root.child('reports/'+uid+'/'+profile.code)}
+   const failed=()=>{lobby();requested=code;school=null;classForm();$('#warn').textContent='학급 설정을 다시 확인하세요.'}
+   scope.on('value',v=>{if(school&&v.val()){school.list=v.val().split(',').map(x=>x-1);schoolLabel()}},failed)
+   hours.on('value',v=>{if(school){school.hours=v.val()||'09:00-14:30';canStart()}},failed)
+   lobby();submitReport();setInterval(()=>{if(school&&(game&&!game.over||room))canStart()},1000)
+  }catch{warn.textContent='학급 코드와 Firebase 설정을 확인해 주세요.'}
+  finally{connecting=false;if(school)canStart()}
+ }
+}
+function schoolLabel(){
+ if(!school)return
+ $('#study').textContent=school.code+' · '+modes[school.level]+' · '+school.list.length+'개 차시'
+ $('#studentBtn').textContent=school.nick
+}
+function reportAnswer(item,ok){
+ if(!school)return
+ const p=school.profile,i=item.i,key=i+'_'+item.j
+ for(const pair of [p.scores[i],p.depth[i][item.q[8]]]){pair[0]++;if(ok)pair[1]++}
+ if(!ok)p.wrong[key]=(p.wrong[key]||0)+1
+ submitReport()
+}
+function submitReport(){
+ if(!school)return
+ const {profile,key,ref,nick}=school
+ try{localStorage.setItem(key,JSON.stringify(profile))}catch{}
+ ref.set({nickname:nick,summary:JSON.stringify(profile),updated:firebase.database.ServerValue.TIMESTAMP}).catch(()=>toast('학급 기록 전송 실패 · 규칙을 확인하세요.'))
+}
+function initSchool(){
+ if(typeof location==='undefined')return
+ const route=()=>{if(location.hash==='#teacher')location.replace('teacher.html')}
+ route();window.addEventListener('hashchange',route)
+ const url=new URL(location.href)
+ requested=url.searchParams.get('class')||''
+ level=Number(url.searchParams.get('level'))||0
+ if(!modes[level])level=0
+ if(requested)classForm()
+}
+
 // One room leader runs the simulation. Peers exchange input and compact
 // snapshots. No names, answer text, save files or report history are sent.
 let room=null
-const prefix='cb6-team-v4-', validHero=n=>Number.isInteger(n)&&!!H[n]
+const prefix='cb6-team-v5-', validHero=n=>Number.isInteger(n)&&!!H[n]
 const clock=()=>Date.now()
 const seatName=i=>(i%2?'레드 ':'블루 ')+(1+(i>>1))
 function roomMenu(){
+ if(!canStart())return
  if(room)dropRoom()
- box('친구 대전',`<div class="matchpick">${heroImg(P.hero)}<div><b>${H[P.hero].name} · ${fields[P.map]}</b><br>${P.scope<0?'전체 11차시':P.scope+1+'차시'} · ${modes[P.diff]} 난이도</div></div>
- <p>친구끼리 1 대 1 · 2 대 2 · 3 대 3<br><small>방장이 고른 전장과 문제 설정으로 함께 플레이해요.</small></p>
+ box('친구 대전',`<div class="matchpick">${heroImg(P.hero)}<div><b>${H[P.hero].name} · ${fields[P.map]}</b><br>${school?school.list.map(n=>n+1).join(', ')+'차시 · '+modes[school.level]:((P.scope<0?'전체 차시':P.scope+1+'차시')+' · '+modes[P.diff])} 난이도</div></div>
+ <p>친구끼리 1 대 1 · 2 대 2 · 3 대 3<br><small>전장은 방장이 고르고, 학급 학생은 선생님의 문제 설정을 따릅니다.</small></p>
  <button class="gold" onclick="connectRoom()">내 설정으로 방 만들기</button>
  <form id="joinRoom" class="row"><input inputmode="numeric" id="digits" maxlength="6" autocomplete="off" aria-label="방 코드 6자리" placeholder="방 코드 6자리"><button class="mint">입장</button></form>
  <div id="roomError" role="status"></div>
@@ -5055,14 +5124,12 @@ async function connectRoom(code){
    if(host){
     for(const p of r.players.slice(1))if(!p.seen&&now-p.last>10000){p.link.close();if(room!==r)return}
     for(const p of r.players.slice(1))if(now-p.last>15000){p.link.close();if(room!==r)return}
-    if(game?.net&&!game.over&&game.asking&&now>=game.until)beginClash()
    }
    if(now-r.heartbeat>1800){
     r.heartbeat=now
     if(host)broadcast({type:'ping'})
     else send(r.server,{type:'ping'})
    }
-   if(game?.net&&!game.over)roundClock()
   },250)
  }catch(e){if(room===r)endRoom(e.message==='missing'?'방 번호가 틀렸거나 이미 시작한 방이에요.':'Firebase 연결 실패 · 설정 파일, 익명 로그인, 데이터베이스 규칙과 인터넷 연결을 확인해 주세요.')}
 }
@@ -5108,18 +5175,18 @@ function roomScreen(){
  if(r.host)r.players.forEach((p,i)=>{if(i)rosterTo(r,p,i)})
  const seats=r.players.map((p,i)=>`<div class="seat ${i%2?'red':''}">${heroImg(p.hero)}<span>${seatName(i)}${i===r.index?' · 나':''}<br>${H[p.hero].name}</span>${r.host&&i?'<button aria-label="내보내기" onclick="removeSeat('+i+')">×</button>':''}</div>`).join('')
  box('대기실 · '+n+' / 6',`<div class="joinCode">방 코드 <b>${r.code}</b></div>
- <div>${fields[r.map]} · ${r.scope<0?'전체 차시':r.scope+1+'차시'} · ${modes[r.diff]}</div>
+ <div>${fields[r.map]} · ${school?school.list.map(n=>n+1).join(', ')+'차시 · '+modes[school.level]:((r.scope<0?'전체 차시':r.scope+1+'차시')+' · '+modes[r.diff])}</div>
  <div class="lineup">${seats}</div>
- <small>입장 순서대로 두 팀에 배정돼요. 먼저 ${n%2?'4 / 8 / 12':n*2} KO를 달성하면 승리해요.<br>한 문제당 최대 90초 · 준비가 끝나면 10초 전투<br>정답마다 탄약 3발 · 7개 정답으로 궁극기</small>
+ <small>입장 순서대로 두 팀에 배정돼요. 먼저 ${n%2?'4 / 8 / 12':n*2} KO를 달성하면 승리해요.<br>각자 Q로 문제 풀기 · 풀이 중에는 본인만 보호<br>정답마다 탄약 3발 · 7개 정답으로 궁극기</small>
  <p class="note">${!can?(n%2===0?'참가자 연결을 확인하고 있어요.':'2명, 4명, 6명일 때 시작할 수 있어요.'):r.host?'참가자를 확인하고 시작하세요. 방장 화면을 켜 두세요.':'방장이 시작하면 함께 입장해요.'}</p>
  <div class="row"><button onclick="lobby()">나가기</button>${r.host?'<button class="gold" onclick="startClass()" '+(can?'':'disabled')+'>'+(can?n/2+' 대 '+n/2+' ':'')+'시작</button>':''}</div>`,lobby)
 }
 function removeSeat(i){if(room?.host&&!game&&i>0)room.players[i]?.link.close()}
 function startClass(){
  const r=room
- if(!r?.host||game||r.players.length<2||r.players.length%2||r.players.slice(1).some(p=>!p.seen))return
+ if(!canStart()||!r?.host||game||r.players.length<2||r.players.length%2||r.players.slice(1).some(p=>!p.seen))return
  r.remove?.();broadcast({type:'start'})
- makeMatch();askClass()
+ makeMatch()
 }
 function makeMatch(){
  const r=room
@@ -5130,7 +5197,7 @@ function makeMatch(){
  })
  game={net:true,round:0,team,me:team[r.index],target:team.length*2,world:worlds[r.map],score:[0,0],shots:[],fx:[],events:[],t:0,safe:0,ammo:0,right:0,tries:0,got:0,kills:0,over:false,message:0,until:0,nextSend:0,nextInput:0,asking:false}
  $('#home').hidden=true;$('#play').hidden=false;$('#notice').textContent=''
- release();resize();hud();paint()
+ release();resize();hud();paint();openQuiz()
 }
 function receiveLeader(m){
  const r=room
@@ -5144,76 +5211,38 @@ function receiveLeader(m){
  }
  if(game.over)return
  switch(m.type){
-  case 'question':if(m.round===game.round+1&&Number.isInteger(m.i)&&Number.isInteger(m.j)&&lessons[m.i]?.qs[m.j])showQuestion(m);break
-  case 'ready':r.ready=m.count;roundClock();break
-  case 'fight':if(game.asking&&m.round===game.round)clash(m);break
-  case 'frame':if(!game.asking&&m.round===game.round)syncFrame(m);break
+  case 'frame':if(m.round===game.round)syncFrame(m);break
   case 'end':syncFrame(m);conclude();break
   case 'ult':if(game.team[m.index])notice(game.team[m.index].label+' · '+game.team[m.index].h.ult,1.25);break
  }
 }
-function askClass(){
- const {i,j}=nextQuiz()
- const packet={type:'question',round:game.round+1,i,j}
- broadcast(packet);showQuestion(packet)
-}
-function showQuestion(m){
- const g=game
- closePop();g.round=m.round;g.asking=true;g.until=clock()+90000;g.item={i:m.i,j:m.j,q:lessons[m.i].qs[m.j],graded:false}
- room.ready=0;g.answered=false;g.confirmed=false
- for(const a of g.team){a.input=null;a.did=false;a.ready=false}
- g.ammo=g.me.ammo;release();openQuiz()
-}
 function tell(m){m.round=game.round;if(room.host)action(0,m);else send(room.server,m)}
+function reading(value){
+ if(!game?.net||game.over||game.asking===value)return
+ game.asking=value
+ game.me.reading=value
+ if(room)tell({type:'read',value})
+}
 function relayAnswer(ok){
- game.answered=true
- if(!room.host)tell({type:'answer',ok})
- else game.me.did=true
-}
-function quizReady(){
- if(!game?.asking||!game.answered||game.confirmed)return
- game.confirmed=true
- $('#quizExit').innerHTML='<span id="timer"></span><button onclick="exitPrompt()">나가기</button>'
- roundClock();tell({type:'ready'})
-}
-function roundClock(){
- const g=game
- if(!g?.net||g.over||!room)return
- const time=Math.max(0,Math.ceil(!g.asking&&room.host?g.remaining||0:(g.until-clock())/1000))
- const label=g.asking?$('#timer'):$('#charge')
- if(!label)return
- const text=g.asking?(g.confirmed?'준비 완료 · ':'')+room.ready+'/'+g.team.length+'명 준비 · '+time+'초':g.me.label+' · '+time+'초'
- if(label.textContent!==text)label.textContent=text
-}
-function beginClash(){
- if(!game?.asking||game.over||!room?.host)return
- const m={type:'fight',round:game.round,values:game.team.map(a=>[a.ammo,a.energy])}
- broadcast(m);clash(m)
-}
-function clash(m){
- const g=game
- closePop();g.item=null;g.asking=false;g.until=clock()+10000;g.remaining=10;g.nextInput=0;g.nextSend=0;g.nextShot=0
- g.team.forEach((a,i)=>{[a.ammo,a.energy]=m.values[i];a.input=null})
- g.ammo=g.me.ammo;hud();release();tone(440,660)
- notice(g.me.label+' · '+(g.ammo?'전투 시작!':g.me.energy===7?'궁극기 준비 완료':'탄약이 없어요. 공격을 피해요!'),1.2)
+ if(!room.host)tell({type:'answer',ok,seq:game.tries})
 }
 function exitPrompt(){
  if(!game?.net||game.over)return
- if(window.confirm('대전에서 나가면 모두의 경기가 끝나요. 나갈까요?'))lobby()
+ box('친구 대전','<p>나가면 모두의 경기가 끝나요. 전투는 계속 진행 중이에요.</p><div class="row"><button onclick="lobby()">나가기</button><button onclick="closePop()">돌아가기</button></div>',closePop)
 }
 function action(i,m){
  const g=game,a=g.team[i]
  if(g.over||!a||m.round!==g.round)return
- if(g.asking){
-  if(m.type==='answer'&&!a.did&&typeof m.ok==='boolean'){
-   a.did=true
-   if(m.ok){a.ammo=Math.min(MAX,a.ammo+3);a.energy=Math.min(7,a.energy+1)}
-  }else if(m.type==='ready'&&a.did&&!a.ready){
-   a.ready=true;room.ready++;broadcast({type:'ready',count:room.ready});roundClock()
-   if(room.ready===g.team.length)beginClash()
-  }
+ if(m.type==='read'){
+  a.reading=m.value===true;a.input=null;a.vx=a.vy=a.pace=0
   return
  }
+ if(m.type==='answer'&&a.reading&&m.seq===(a.seq||0)+1&&typeof m.ok==='boolean'){
+  a.seq=m.seq
+  if(m.ok){a.ammo=Math.min(MAX,a.ammo+3);a.energy=Math.min(7,a.energy+1)}
+  return
+ }
+ if(a.reading)return
  if(a.dead||a.stun>0)return
  if(m.type==='move'&&Number.isFinite(m.x)&&Number.isFinite(m.y)){
   a.input={x:clamp(m.x,-1,1),y:clamp(m.y,-1,1),t:g.t}
@@ -5256,8 +5285,8 @@ const wireFields='x y face hp dead hit shot turn walk pace lean vx vy slow stun 
 const fix=n=>Math.round((n||0)*100)/100
 function packet(type='frame'){
  const g=game
- return {type,round:g.round,time:fix(g.t),left:fix(g.remaining),score:g.score.slice(),
-  team:g.team.map(a=>wireFields.map(k=>fix(a[k]))),
+ return {type,round:g.round,time:fix(g.t),score:g.score.slice(),
+  team:g.team.map(a=>[...wireFields.map(k=>fix(a[k])),+!!a.reading,a.seq||0]),
   shots:g.shots.map(s=>[s.n,fix(s.x),fix(s.y),fix(s.angle),fix(s.age),s.r,s.a.side]),
   effects:g.fx.slice(-40).map(e=>[e.type,fix(e.x),fix(e.y),e.color,e.r,e.life,fix(e.age),e.text])}
 }
@@ -5265,13 +5294,14 @@ function syncFrame(m){
  const g=game
  if(!Array.isArray(m.team)||m.team.length!==g.team.length||!Array.isArray(m.score)||!m.score.every(Number.isInteger)||!Array.isArray(m.shots)||!Array.isArray(m.effects))return
  const before=g.me.dead,old=g.ammo+'-'+charge()+'-'+g.score.join('-')+'-'+!!before
- g.t=m.time;g.until=clock()+m.left*1000;g.score=m.score
+ g.t=m.time;g.score=m.score
  m.team.forEach((values,i)=>{
   const a=g.team[i]
-  if(!Array.isArray(values)||values.length!==wireFields.length||!values.every(Number.isFinite))return
+  if(!Array.isArray(values)||values.length!==wireFields.length+2||!values.every(Number.isFinite))return
   const snap=a.dead>0||Math.hypot(a.x-values[0],a.y-values[1])>100||m.type==='end'
-  wireFields.forEach((k,j)=>{if(j>1||snap)a[k]=values[j]})
-  a.tx=values[0];a.ty=values[1]
+  wireFields.forEach((k,j)=>{if(a.user&&['ammo','energy'].includes(k)&&values.at(-1)<g.tries)return
+   if(j>1||snap)a[k]=values[j]})
+  if(!a.user)a.reading=!!values.at(-2);a.tx=values[0];a.ty=values[1]
  })
  g.ammo=g.me.ammo
  if(!before&&g.me.dead)release()
@@ -5282,21 +5312,19 @@ function syncFrame(m){
 }
 function onlineFrame(dt,ts){
  const g=game
- if(!room||g.asking||g.over)return
- if(ts>=g.nextInput){
+ if(!room||g.over)return
+ if(!g.asking&&ts>=g.nextInput){
   g.nextInput=ts+32
   const has=(...ks)=>+ks.some(k=>keys.has(k))
   tell({type:'move',x:joy.x+has('KeyD','ArrowRight')-has('KeyA','ArrowLeft'),y:joy.y+has('KeyS','ArrowDown')-has('KeyW','ArrowUp')})
  }
  if(held||keys.has('Space'))onlineFire()
  if(room.host){
-  g.remaining-=dt
   while(dt>0&&!g.over){const d=Math.min(dt,1/60);tick(d);dt-=d}
   if(g.over)return
-  if(ts>=g.nextSend||g.remaining<=0){
+  if(ts>=g.nextSend){
    g.nextSend=ts+44;broadcast(packet())
   }
-  if(g.remaining<=0){askClass();return}
  }else{
   for(const a of g.team)if(a.tx!=null){
    const k=1-Math.exp(-dt*30)
@@ -5398,7 +5426,7 @@ function drawHero(a){
  if(a.dead)return
  const color=a.user?'#97ff44':a.side?'#ff4760':'#40dfff',x=a.x,y=a.y,sw=a.user?81:73
  oval(c,x,y+12,31,12,'#38274a57',color,a.user?4:2.4)
- if(a.guard>0||!game.net&&a.user&&game.safe>0)oval(c,x,y-16,44,44,'#c9ffff55','#d6ffff',3)
+ if(a.reading||a.guard>0||!game.net&&a.user&&game.safe>0)oval(c,x,y-16,44,44,'#c9ffff55','#d6ffff',3)
  const im=heroes[a.h.id]
  c.save()
  if(a.hit>0)c.filter='brightness(1.85)'
@@ -5408,7 +5436,7 @@ function drawHero(a){
  if(a.burn>0)for(let i=-1;i<2;i++)sparkle(c,x+i*14,y+4-8*Math.sin(i+game.t*9),5,13,game.t*2,'#ff742b')
  rect(c,x-33,y-73,66,10,'#221b36','#151d39',2,4)
  rect(c,x-31,y-71,62*a.hp/a.h.hp,6,color,'',0,3)
- caption(c,a.user?(game.net?a.label+' · ':'나  ')+a.hp:(game.net?a.label+' ':'')+a.h.name,x,y-78,15,a.user?'#bbff72':'#fff')
+ caption(c,a.reading?'문제 풀이 중':a.user?(game.net?a.label+' · ':'나  ')+a.hp:(game.net?a.label+' ':'')+a.h.name,x,y-78,15,a.user?'#bbff72':'#fff')
  if(a.user)poly(c,[x-8,y-106+Math.sin(game.t*6)*2,x+8,y-106+Math.sin(game.t*6)*2,x,y-94],color,'#223454',2)
 }
 function drawShot(s){
@@ -5548,7 +5576,7 @@ window.addEventListener('keyup',ev=>keys.delete(ev.code))
 window.addEventListener('resize',resize)
 window.addEventListener('blur',release)
 document.addEventListener('visibilitychange',()=>{if(document.hidden){release();if(!game?.net)pauseGame()}})
-lobby()
+lobby();initSchool()
 if(!persist)toast('저장 공간을 확인해 주세요.')
 requestAnimationFrame(loop)
 
